@@ -10,12 +10,15 @@ data class SourceConfig(
     val detail: String? = null,
     val epg: String? = null,
     val isAdult: Boolean = false,
+    /** 是否启用；停用的源不参与搜索/直播/推荐。旧数据缺省视为启用。 */
+    val enabled: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("key", key); put("name", name); put("url", url)
         detail?.let { put("detail", it) }
         epg?.let { put("epg", it) }
         put("isAdult", isAdult)
+        put("enabled", enabled)
     }
 
     companion object {
@@ -26,6 +29,8 @@ data class SourceConfig(
             detail = o.optString("detail").takeIf { it.isNotEmpty() },
             epg = o.optString("epg").takeIf { it.isNotEmpty() },
             isAdult = o.optBoolean("isAdult"),
+            // 兼容旧数据：没有 enabled 字段时按启用处理
+            enabled = if (o.has("enabled")) o.optBoolean("enabled", true) else true,
         )
     }
 }

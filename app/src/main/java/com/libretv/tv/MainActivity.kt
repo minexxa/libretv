@@ -72,6 +72,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // 停用的源不参与任何业务（搜索/直播/推荐/详情），源管理页仍展示全量
+        val activeSources by derivedStateOf { sources.filter { it.enabled } }
+        val activeLiveSources by derivedStateOf { liveSources.filter { it.enabled } }
+
         fun navigateTo(target: Page) {
             if (target != Page.PLAYER) prevPage = target
             page = target
@@ -175,10 +179,10 @@ class MainActivity : ComponentActivity() {
             )
 
             Page.SEARCH -> SearchScreen(
-                sources = sources,
+                sources = activeSources,
                 initialQuery = searchQuery,
                 onOpenItem = { item ->
-                    val src = sources.firstOrNull { it.key == item.sourceKey } ?: sources.firstOrNull()
+                    val src = activeSources.firstOrNull { it.key == item.sourceKey } ?: activeSources.firstOrNull()
                     if (src != null) {
                         detailItem = item.vodId to src
                         navigateTo(Page.DETAIL)
@@ -191,7 +195,7 @@ class MainActivity : ComponentActivity() {
                 DetailScreen(
                     vodId = id,
                     source = src,
-                    allSources = sources,
+                    allSources = activeSources,
                     onPlay = { url, title, episodeIndex, detail, sourceCfg ->
                         playStream(
                             url = url,
@@ -224,7 +228,7 @@ class MainActivity : ComponentActivity() {
             } ?: run { page = Page.HOME }
 
             Page.LIVE -> LiveScreen(
-                liveSources = liveSources,
+                liveSources = activeLiveSources,
                 onPlay = { ch -> playStream(ch.url, ch.name, isLive = true) },
                 onBack = { page = Page.HOME },
             )
