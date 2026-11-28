@@ -2,7 +2,7 @@
 
 ## 构建结果
 
-GitHub Actions 全链路编译**已成功**（run `46157476742`），所有 18 个步骤通过：
+GitHub Actions 全链路编译**已成功**（最近一次 run `46164819480`，对应「搜索结果页 + 播放页」改造），所有步骤通过：
 
 | 步骤 | 结果 |
 |---|---|
@@ -12,9 +12,20 @@ GitHub Actions 全链路编译**已成功**（run `46157476742`），所有 18 �
 | R8 收缩 + dex + APK 打包 | ✅ |
 | 上传 APK artifact | ✅ |
 
-- **构建产物**：`libretv-tv-release`（约 6.77 MB，含两个 ABI 的 so）
-- **Actions 页面**：https://github.com/minexxa/libretv/actions/runs/46157476742
+- **构建产物**：`libretv-tv-release`（约 6.92 MB，含两个 ABI 的 so）
+- **Actions 页面**：https://github.com/minexxa/libretv/actions/runs/46164819480
 - **下载方式**：打开上面的 run 页面 → 页面底部 `Artifacts` → `libretv-tv-release`（需登录 GitHub）
+
+## 搜索结果页 / 播放页（本次改造）
+
+| 页面 | 改造前 | 改造后 |
+|---|---|---|
+| 搜索结果 | 嵌在搜索页底部的小列表，与键盘挤在一屏 | 搜索出结果后进入**全屏 4 列卡片网格**（海报/标题/年份/类型/源），焦点导航，OK 进详情，返回键回键盘改词 |
+| 播放页 | 仅标题 + 进度文字 + 一行提示 | 新增**可视化进度条**、「第 X / Y 集」、上下键**切集**、控制条 5 秒自动隐藏；详情页播放时把整季剧集传入播放器，切集同步更新历史 |
+
+遥控器按键：
+- 搜索结果页：方向键选片 · OK 详情 · 返回键修改关键词
+- 播放页：OK 暂停/播放 · 左右快退快进 10s · 上下切集（多集时）· 返回退出
 
 ## 本次修复的问题（编译迭代记录）
 
@@ -23,7 +34,7 @@ GitHub Actions 全链路编译**已成功**（run `46157476742`），所有 18 �
 | Rust | `api` 模块重复定义、`Arc<AppState>` 类型不匹配、`get_string` 需可变借用 | 移除重复 import、`Arc::new(st)`、`jstr(&mut JNIEnv)` |
 | Gradle CI | `setup-android@v3` 在 Node 24 环境失败 | 改用 runner 预装 SDK + 手动 `sdkmanager` 装 NDK |
 | Kotlin | `HistoryItem` 缺 `episodeName` 字段 | 补全字段 + fromJson/toJson |
-| Kotlin | R8 会混淆 JNI native 方法 | proguard 加 `-keep class com.mytv.core.Libretv` |
+| Kotlin | R8 会混淆 JNI native 方法 | proguard 加 `-keep class com.libretv.tv.core.Libretv` |
 | Kotlin | `HomeScreen` 局部变量 `items` 遮蔽 DSL 函数 | 改名为 `movieList` |
 | Kotlin | Media3 1.4.1 的 `DataSpec` 无 `userAgent` / `httpHeaders` 属性 | 统一用 `defaultHeaders` 传 Referer/UA |
 
@@ -35,7 +46,7 @@ libretv-tv/
 │   ├── Cargo.toml             #   crate-type = ["cdylib"]，crate 名 libretv
 │   └── src/lib.rs             #   5 个 JNI 导出：init/call/streamOpen/Read/Close
 ├── app/src/main/
-│   ├── java/com/mytv/
+│   ├── java/com/libretv/tv/
 │   │   ├── core/Libretv.kt    #   JNI 桥接
 │   │   ├── data/              #   model + Repository（全功能）
 │   │   ├── player/            #   JniDataSource + PlayerViewModel
