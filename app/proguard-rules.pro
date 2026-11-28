@@ -1,3 +1,9 @@
+# ===== JNI：保留 native 方法名与所在的 object（否则 R8 改名导致 UnsatisfiedLinkError）=====
+-keep class com.mytv.core.Libretv { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
 # ===== 崩溃堆栈可读 =====
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

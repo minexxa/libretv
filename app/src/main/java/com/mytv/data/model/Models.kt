@@ -149,6 +149,7 @@ data class HistoryItem(
     val vodId: String? = null,
     val episodeUrl: String? = null,
     val episodeIndex: Int = 0,
+    val episodeName: String? = null,
     val position: Long = 0L,
     val duration: Long = 0L,
     val updatedAt: Long = 0L,
@@ -160,6 +161,7 @@ data class HistoryItem(
             vodId = o.optString("vodId").takeIf { it.isNotEmpty() },
             episodeUrl = o.optString("episodeUrl").takeIf { it.isNotEmpty() },
             episodeIndex = o.optInt("episodeIndex"),
+            episodeName = o.optString("episodeName").takeIf { it.isNotEmpty() },
             position = o.optLong("position"), duration = o.optLong("duration"),
             updatedAt = o.optLong("updatedAt"),
         )
@@ -169,7 +171,8 @@ data class HistoryItem(
         put("title", title); put("sourceKey", sourceKey)
         cover?.let { put("cover", it) }; vodId?.let { put("vodId", it) }
         episodeUrl?.let { put("episodeUrl", it) }
-        put("episodeIndex", episodeIndex); put("position", position)
+        put("episodeIndex", episodeIndex); episodeName?.let { put("episodeName", it) }
+        put("position", position)
         put("duration", duration); put("updatedAt", updatedAt)
     }
 }
