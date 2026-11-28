@@ -29,7 +29,7 @@ use jni::{
 use serde_json::{json, Map, Value};
 use tower::ServiceExt;
 
-use crate::{api, config::Config, net::FetchOptions, state::AppState};
+use crate::{config::Config, net::FetchOptions, state::AppState};
 
 pub mod api;
 pub mod auth;
@@ -72,7 +72,7 @@ fn state() -> Option<&'static Arc<AppState>> {
     STATE.get()
 }
 
-fn jstr(env: &JNIEnv, s: &JString) -> String {
+fn jstr(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s)
         .map(|v| v.to_str().map(|t| t.to_string()).unwrap_or_else(|_| v.to_string_lossy().to_string()))
         .unwrap_or_default()
@@ -95,7 +95,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeInit(
     _class: JClass,
     data_dir: JString,
 ) -> jstring {
-    let dir = jstr(&env, &data_dir);
+    let dir = jstr(&mut env, &data_dir);
     if dir.is_empty() {
         return ret_string(&mut env, &err_json("dataDir 为空"));
     }
@@ -113,7 +113,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeInit(
     });
 
     let (st, router) = init_result;
-    let _ = STATE.set(st);
+    let _ = STATE.set(Arc::new(st));
     let _ = ROUTER.set(router);
     let _ = STREAMS.set(Mutex::new(HashMap::new()));
 
@@ -138,8 +138,8 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeCall(
     method: JString,
     params: JString,
 ) -> jstring {
-    let method = jstr(&env, &method);
-    let params_raw = jstr(&env, &params);
+    let method = jstr(&mut env, &method);
+    let params_raw = jstr(&mut env, &params);
 
     let mut params: Map<String, Value> = serde_json::from_str(&params_raw)
         .map_err(|_| ())
@@ -346,8 +346,8 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamOpen(
     url: JString,
     headers_json: JString,
 ) -> jlong {
-    let url = jstr(&env, &url);
-    let headers_raw = jstr(&env, &headers_json);
+    let url = jstr(&mut env, &url);
+    let headers_raw = jstr(&mut env, &headers_json);
     let headers: Map<String, Value> = serde_json::from_str(&headers_raw).unwrap_or_default();
 
     let st = match state() {

@@ -1,0 +1,13 @@
+/workspace/libretv-tv/rust/target/debug/deps/simdutf8-3b5391e9ef5adf2e.d: /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/lib.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/basic.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/compat.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/mod.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/algorithm.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/helpers.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/mod.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/avx2.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/sse42.rs
+
+/workspace/libretv-tv/rust/target/debug/deps/libsimdutf8-3b5391e9ef5adf2e.rmeta: /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/lib.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/basic.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/compat.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/mod.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/algorithm.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/helpers.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/mod.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/avx2.rs /root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/sse42.rs
+
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/lib.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/basic.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/compat.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/mod.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/algorithm.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/helpers.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/mod.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/avx2.rs:
+/root/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/simdutf8-0.1.5/src/implementation/x86/sse42.rs:
