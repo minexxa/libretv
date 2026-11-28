@@ -37,9 +37,9 @@ class JniDataSource : BaseDataSource(false) {
 
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
+        // 请求头统一由 defaultHeaders 提供（Referer/UA），Range 在下方单独处理。
+        // Media3 的 DataSpec 头字段名在各版本间不稳定，这里不读取以避免 API 兼容问题。
         headers = defaultHeaders.toMutableMap().apply {
-            // Media3 1.4+ 移除了 DataSpec.userAgent；自定义头在 httpHeaders 中，UA 由 defaultHeaders 提供
-            dataSpec.httpHeaders.forEach { (k, v) -> putIfAbsent(k, v) }
             // Range 支持：ExoPlayer seek 时会带 Range 头
             if (dataSpec.position > 0 && dataSpec.length != C.LENGTH_UNSET.toLong()) {
                 putIfAbsent("range", "bytes=${dataSpec.position}-${dataSpec.position + dataSpec.length - 1}")
