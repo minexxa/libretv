@@ -97,7 +97,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(end = 48.dp),
             ) {
-                items(items.size) { index ->
+                androidx.compose.foundation.lazy.items(items.size) { index ->
                     RecommendCard(
                         item = items[index],
                         focused = focusZone == 0 && index == focusedIndex,
