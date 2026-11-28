@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +42,7 @@ fun HomeScreen(
     onOpenItem: (RecommendItem) -> Unit,
     onNavigate: (Int) -> Unit,
 ) {
-    var items by remember { mutableStateOf<List<RecommendItem>>(emptyList()) }
+    var movieList by remember { mutableStateOf<List<RecommendItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var focusedIndex by remember { mutableIntStateOf(0) }
     var focusZone by remember { mutableIntStateOf(0) } // 0=卡片 1=导航
@@ -49,7 +50,7 @@ fun HomeScreen(
 
     LaunchedEffect(recommendSource) {
         loading = true
-        items = when (recommendSource) {
+        movieList = when (recommendSource) {
             "hot-list" -> Repository.hotList("douban-top250")
             else -> Repository.douban("movie", "热门", 0, 30)
         }
@@ -66,10 +67,10 @@ fun HomeScreen(
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when {
                     focusZone == 0 -> when (event.key) {
-                        Key.DirectionRight -> { focusedIndex = (focusedIndex + 1).coerceAtMost(items.size - 1); true }
+                        Key.DirectionRight -> { focusedIndex = (focusedIndex + 1).coerceAtMost(movieList.size - 1); true }
                         Key.DirectionLeft -> { focusedIndex = (focusedIndex - 1).coerceAtLeast(0); true }
                         Key.DirectionDown -> { focusZone = 1; true }
-                        Key.DirectionCenter, Key.Enter -> { items.getOrNull(focusedIndex)?.let(onOpenItem); true }
+                        Key.DirectionCenter, Key.Enter -> { movieList.getOrNull(focusedIndex)?.let(onOpenItem); true }
                         else -> false
                     }
                     else -> when (event.key) {
@@ -88,7 +89,7 @@ fun HomeScreen(
 
         if (loading) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-        } else if (items.isEmpty()) {
+        } else if (movieList.isEmpty()) {
             Text("暂无推荐内容，可到「源管理」检查配置或到「直播」观看", color = Color.Gray, fontSize = 16.sp)
         } else {
             Text("热门影视", color = Color.White, fontSize = 18.sp)
@@ -97,12 +98,12 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(end = 48.dp),
             ) {
-                androidx.compose.foundation.lazy.items(items.size) { index ->
+                items(movieList.size) { index ->
                     RecommendCard(
-                        item = items[index],
+                        item = movieList[index],
                         focused = focusZone == 0 && index == focusedIndex,
                         onFocus = { if (focusZone == 0) focusedIndex = index },
-                        onClick = { onOpenItem(items[index]) },
+                        onClick = { onOpenItem(movieList[index]) },
                     )
                 }
             }

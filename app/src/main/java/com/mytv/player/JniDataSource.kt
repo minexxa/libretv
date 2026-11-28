@@ -38,7 +38,8 @@ class JniDataSource : BaseDataSource(false) {
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
         headers = defaultHeaders.toMutableMap().apply {
-            putIfAbsent("user-agent", dataSpec.userAgent ?: "")
+            // Media3 1.4+ 移除了 DataSpec.userAgent；自定义头在 httpHeaders 中，UA 由 defaultHeaders 提供
+            dataSpec.httpHeaders.forEach { (k, v) -> putIfAbsent(k, v) }
             // Range 支持：ExoPlayer seek 时会带 Range 头
             if (dataSpec.position > 0 && dataSpec.length != C.LENGTH_UNSET.toLong()) {
                 putIfAbsent("range", "bytes=${dataSpec.position}-${dataSpec.position + dataSpec.length - 1}")
