@@ -85,9 +85,17 @@ class MainActivity : ComponentActivity() {
             episodes: List<String> = emptyList(),
             episodeIndex: Int = 0,
             baseTitle: String = "",
+            sourceKey: String = "",
+            vodId: String = "",
+            sourceUrl: String = "",
+            sourceDetail: String = "",
+            resumePositionMs: Long = 0L,
         ) {
             prevPage = page
-            player.play(url, title, referer, isLive, episodes, episodeIndex, baseTitle)
+            player.play(
+                url, title, referer, isLive, episodes, episodeIndex, baseTitle,
+                sourceKey, vodId, sourceUrl, sourceDetail, resumePositionMs,
+            )
             page = Page.PLAYER
         }
 
@@ -97,25 +105,37 @@ class MainActivity : ComponentActivity() {
             scope.launch { Repository.saveHistory(item) }
         }
 
+        // 当前播放对应的历史项快照：切集/进度变更时基于它更新并落盘
+        var nowPlaying by remember { mutableStateOf<HistoryItem?>(null) }
+
         // 播放页切集时同步刷新历史，续播位置定位到新集
         DisposableEffect(player) {
             player.onEpisodeChanged = { index, url, epTitle ->
-                detailItem?.let { (id, src) ->
-                    recordHistory(
-                        HistoryItem(
-                            key = "${src.key}:$id",
-                            title = epTitle.substringBefore(" · 第"),
-                            sourceKey = src.key,
-                            vodId = id,
-                            episodeUrl = url,
-                            episodeIndex = index,
-                            episodeName = "第${index + 1}集",
-                            updatedAt = System.currentTimeMillis(),
-                        ),
+                nowPlaying?.let { base ->
+                    val updated = base.copy(
+                        title = epTitle.substringBefore(" · 第"),
+                        episodeUrl = url,
+                        episodeIndex = index,
+                        episodeName = "第${index + 1}集",
+                        position = 0L,
+                        duration = 0L,
+                        updatedAt = System.currentTimeMillis(),
                     )
+                    nowPlaying = updated
+                    recordHistory(updated)
                 }
             }
-            onDispose { player.onEpisodeChanged = null }
+            player.onProgressSnapshot = { pos, dur ->
+                nowPlaying?.let { base ->
+                    val updated = base.copy(position = pos, duration = dur, updatedAt = System.currentTimeMillis())
+                    nowPlaying = updated
+                    recordHistory(updated)
+                }
+            }
+            onDispose {
+                player.onEpisodeChanged = null
+                player.onProgressSnapshot = null
+            }
         }
 
         BackHandler(enabled = page != Page.HOME) {
@@ -172,7 +192,7 @@ class MainActivity : ComponentActivity() {
                     vodId = id,
                     source = src,
                     allSources = sources,
-                    onPlay = { url, title, episodeIndex, detail, _ ->
+                    onPlay = { url, title, episodeIndex, detail, sourceCfg ->
                         playStream(
                             url = url,
                             title = title,
@@ -180,20 +200,24 @@ class MainActivity : ComponentActivity() {
                             episodes = detail.episodes,
                             episodeIndex = episodeIndex,
                             baseTitle = detail.title,
+                            sourceKey = sourceCfg.key,
+                            vodId = id,
+                            sourceUrl = sourceCfg.url,
+                            sourceDetail = sourceCfg.detail ?: "",
                         )
-                        recordHistory(
-                            HistoryItem(
-                                key = "${src.key}:$id",
-                                title = detail.title,
-                                sourceKey = src.key,
-                                cover = detail.cover,
-                                vodId = id,
-                                episodeUrl = url,
-                                episodeIndex = episodeIndex,
-                                episodeName = "第${episodeIndex + 1}集",
-                                updatedAt = System.currentTimeMillis(),
-                            ),
+                        val h = HistoryItem(
+                            key = "${src.key}:$id",
+                            title = detail.title,
+                            sourceKey = src.key,
+                            cover = detail.cover,
+                            vodId = id,
+                            episodeUrl = url,
+                            episodeIndex = episodeIndex,
+                            episodeName = "第${episodeIndex + 1}集",
+                            updatedAt = System.currentTimeMillis(),
                         )
+                        nowPlaying = h
+                        recordHistory(h)
                     },
                     onBack = { page = Page.SEARCH },
                 )
@@ -214,11 +238,33 @@ class MainActivity : ComponentActivity() {
 
             Page.HISTORY -> HistoryScreen(
                 onPlay = { h ->
-                    if (!h.episodeUrl.isNullOrBlank()) {
-                        playStream(h.episodeUrl, h.title, isLive = false)
+                    val src = sources.firstOrNull { it.key == h.sourceKey } ?: sources.firstOrNull()
+                    if (h.episodeUrl.isNullOrBlank() || src == null) {
+                        if (src != null) {
+                            detailItem = (h.vodId ?: "") to src
+                            navigateTo(Page.DETAIL)
+                        }
                     } else {
-                        detailItem = (h.vodId ?: "") to (sources.firstOrNull { it.key == h.sourceKey } ?: sources.firstOrNull()!!)
-                        navigateTo(Page.DETAIL)
+                        // 有直链：异步补详情拿完整剧集，带上进度续播
+                        scope.launch {
+                            val detail = h.vodId?.let { vid -> Repository.detail(vid, src) }
+                            val eps = detail?.episodes ?: emptyList()
+                            val idx = if (eps.isEmpty()) 0 else h.episodeIndex.coerceIn(eps.indices)
+                            playStream(
+                                url = h.episodeUrl,
+                                title = h.episodeName?.let { "${h.title} · $it" } ?: h.title,
+                                isLive = false,
+                                episodes = eps,
+                                episodeIndex = idx,
+                                baseTitle = h.title,
+                                sourceKey = src.key,
+                                vodId = h.vodId ?: "",
+                                sourceUrl = src.url,
+                                sourceDetail = src.detail ?: "",
+                                resumePositionMs = h.position,
+                            )
+                            nowPlaying = h
+                        }
                     }
                 },
                 onBack = { page = Page.HOME },
