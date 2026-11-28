@@ -77,9 +77,17 @@ class MainActivity : ComponentActivity() {
             page = target
         }
 
-        fun playStream(url: String, title: String, referer: String? = null, isLive: Boolean = false) {
+        fun playStream(
+            url: String,
+            title: String,
+            referer: String? = null,
+            isLive: Boolean = false,
+            episodes: List<String> = emptyList(),
+            episodeIndex: Int = 0,
+            baseTitle: String = "",
+        ) {
             prevPage = page
-            player.play(url, title, referer, isLive)
+            player.play(url, title, referer, isLive, episodes, episodeIndex, baseTitle)
             page = Page.PLAYER
         }
 
@@ -87,6 +95,27 @@ class MainActivity : ComponentActivity() {
             item: HistoryItem,
         ) {
             scope.launch { Repository.saveHistory(item) }
+        }
+
+        // 播放页切集时同步刷新历史，续播位置定位到新集
+        DisposableEffect(player) {
+            player.onEpisodeChanged = { index, url, epTitle ->
+                detailItem?.let { (id, src) ->
+                    recordHistory(
+                        HistoryItem(
+                            key = "${src.key}:$id",
+                            title = epTitle.substringBefore(" · 第"),
+                            sourceKey = src.key,
+                            vodId = id,
+                            episodeUrl = url,
+                            episodeIndex = index,
+                            episodeName = "第${index + 1}集",
+                            updatedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
+            }
+            onDispose { player.onEpisodeChanged = null }
         }
 
         BackHandler(enabled = page != Page.HOME) {
@@ -144,7 +173,14 @@ class MainActivity : ComponentActivity() {
                     source = src,
                     allSources = sources,
                     onPlay = { url, title, episodeIndex, detail, _ ->
-                        playStream(url, title, isLive = false)
+                        playStream(
+                            url = url,
+                            title = title,
+                            isLive = false,
+                            episodes = detail.episodes,
+                            episodeIndex = episodeIndex,
+                            baseTitle = detail.title,
+                        )
                         recordHistory(
                             HistoryItem(
                                 key = "${src.key}:$id",
