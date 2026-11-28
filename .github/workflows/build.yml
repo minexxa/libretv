@@ -63,7 +63,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/gradle.log
-          if [ ${PIPESTATUS[0]} -ne 0 ]; then echo "::error::APK_BUILD_FAILED::$(tail -c 3000 /tmp/gradle.log)"; exit 1; fi
+          if [ ${PIPESTATUS[0]} -ne 0 ]; then
+            ERR=$(grep -E "^e: |^FAILURE:|error:|What went wrong|Execution failed|Unresolved reference|Cannot resolve|^> Task.*FAILED" /tmp/gradle.log | head -40 | tr '\n' '|')
+            echo "::error::APKERR::$ERR"
+            exit 1
+          fi
 
       - name: Rename APK
         run: |
