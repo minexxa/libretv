@@ -48,7 +48,11 @@ jobs:
         working-directory: rust
         run: |
           cargo ndk -t arm64-v8a -t armeabi-v7a -o ../app/src/main/jniLibs build --release 2>&1 | tee /tmp/rust.log
-          if [ ${PIPESTATUS[0]} -ne 0 ]; then echo "::error::RUST_BUILD_FAILED::$(tail -c 3000 /tmp/rust.log)"; exit 1; fi
+          if [ ${PIPESTATUS[0]} -ne 0 ]; then
+            ERR=$(grep -E "^error|^error\[|^error:|error\[E|cannot find|mismatched|unresolved" /tmp/rust.log | head -30 | tr '\n' '|')
+            echo "::error::RUSTERR::$ERR"
+            exit 1
+          fi
 
       - name: Verify JNI libs
         run: |
