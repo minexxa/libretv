@@ -199,6 +199,17 @@ object Repository {
         sections?.optJSONObject("settings")?.optJSONObject("app") ?: JSONObject()
     }
 
+    /**
+     * 启动时加载已保存的源。settings.app 里的 sources / liveSources 是导入的源；
+     * 若为空则由调用方回退到 status() 的预置默认源。
+     */
+    suspend fun loadSources(): Pair<List<SourceConfig>, List<SourceConfig>> = withContext(Dispatchers.Default) {
+        val s = loadSettings()
+        val vod = parseSources(s.optJSONArray("sources"))
+        val live = parseSources(s.optJSONArray("liveSources"))
+        vod to live
+    }
+
     suspend fun saveSettings(settings: JSONObject) = withContext(Dispatchers.Default) {
         val items = JSONObject().put("app", settings)
         Libretv.call("dataUpsert", mapOf("_section" to "settings", "items" to items.toString()))

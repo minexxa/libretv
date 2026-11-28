@@ -63,8 +63,9 @@ class MainActivity : ComponentActivity() {
             if (!engineReady) return@LaunchedEffect
             try {
                 val st = Repository.status()
-                sources = st.defaultSources
-                liveSources = st.defaultLiveSources
+                val (savedVod, savedLive) = Repository.loadSources()
+                sources = savedVod.ifEmpty { st.defaultSources }
+                liveSources = savedLive.ifEmpty { st.defaultLiveSources }
                 st.defaultRecommendSource?.let { recommendSource = it }
             } catch (e: Exception) {
                 Log.e("LibreTV", "加载配置失败", e)
