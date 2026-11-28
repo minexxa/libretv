@@ -3,7 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp")
 }
 
 android {
@@ -91,15 +90,15 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Media3 ExoPlayer —— 实测 Feed 直链均为 MP4，不引入 HLS/DASH 以减小体积
+    // Media3 ExoPlayer + HLS（点播 m3u8 / 直播流）
     val media3Version = "1.4.1"
     implementation("androidx.media3:media3-exoplayer:$media3Version")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
     implementation("androidx.media3:media3-ui:$media3Version")
     implementation("androidx.media3:media3-common:$media3Version")
 
-    // 网络: OkHttp + Kotlinx Serialization
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    // 协程（Repository 用 withContext）
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // 图片加载
     implementation("io.coil-kt:coil-compose:2.7.0")
@@ -107,13 +106,5 @@ dependencies {
     // 生命周期
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
-
-    // Room 观看历史 / 进度记忆
-    val roomVersion = "2.6.1"
-    implementation("androidx.room:room-runtime:$roomVersion")
-    implementation("androidx.room:room-ktx:$roomVersion")
-    ksp("androidx.room:room-compiler:$roomVersion")
-
-    // DataStore 播放设置持久化（1.0.0 为纯 JVM artifact，1.1.x 迁移 KMP 后 Android API 需 -android 变体）
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
+    // 历史/设置持久化已迁移到 Rust SQLite（经 JNI），不再需要 Room / DataStore
 }

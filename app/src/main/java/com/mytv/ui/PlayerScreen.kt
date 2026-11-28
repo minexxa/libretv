@@ -2,57 +2,43 @@ package com.mytv.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.PlayerView
-import coil.compose.AsyncImage
-import com.mytv.player.PlayerUiState
+import com.mytv.player.PlaybackState
 import com.mytv.player.PlayerViewModel
+import kotlinx.coroutines.delay
 
-/**
- * 单视频播放验证界面（MVP 第二步核心）。
- *
- * 遥控器按键：
- *   OK/ENTER  -> 暂停/播放 + 显示/隐藏控制条
- *   左/右     -> 快退/快进 10 秒
- *   上/下     -> 预留给下一阶段的视频流切换
- */
+/** 播放器界面：OK 暂停/切换控制条，左右快进快退，返回退出。 */
 @Composable
-fun PlayerScreen(viewModel: PlayerViewModel) {
-    val uiState by viewModel.uiState.collectAsState()
-    val controlsVisible by viewModel.controlsVisible.collectAsState()
+fun PlayerScreen(
+    viewModel: PlayerViewModel,
+    onBack: () -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    val controls by viewModel.controlsVisible.collectAsState()
     val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            viewModel.updateProgress()
+            delay(1000)
+        }
+    }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     Box(
         modifier = Modifier
@@ -63,110 +49,64 @@ fun PlayerScreen(viewModel: PlayerViewModel) {
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (event.key) {
-                    Key.Enter, Key.DirectionCenter -> {
-                        when (uiState) {
-                            is PlayerUiState.Idle -> viewModel.loadVideo(TEST_ID) // MVP: 加载测试视频
-                            is PlayerUiState.Ready -> {
-                                viewModel.togglePlayPause()
-                                viewModel.toggleControls()
-                            }
-                            else -> {}
-                        }
-                        true
+                    Key.DirectionCenter, Key.Enter -> {
+                        viewModel.togglePlayPause(); viewModel.toggleControls(); true
                     }
                     Key.DirectionLeft -> { viewModel.seekBy(-10_000); true }
                     Key.DirectionRight -> { viewModel.seekBy(10_000); true }
+                    Key.Back -> { onBack(); true }
                     else -> false
                 }
-            },
+            }
     ) {
-        // ExoPlayer 全屏播放
         AndroidView(
-            factory = { context ->
-                PlayerView(context).apply {
+            factory = { ctx ->
+                PlayerView(ctx).apply {
                     player = viewModel.exoPlayer
-                    useController = false // 用自绘 TV 控件
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    useController = false
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                 }
             },
             modifier = Modifier.fillMaxSize(),
         )
 
-        // 加载中
-        if (uiState is PlayerUiState.Loading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        when (val s = state) {
+            is PlaybackState.Loading -> CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            is PlaybackState.Error -> Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("播放失败", color = Color.White, fontSize = 20.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(s.message, color = Color.Gray, fontSize = 14.sp, textAlign = TextAlign.Center)
+            }
+            else -> Unit
+        }
+
+        if (controls) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Color(0xAA000000))
+                    .padding(20.dp),
+            ) {
+                Text((state as? PlaybackState.Ready)?.title ?: "", color = Color.White, fontSize = 22.sp)
+                Spacer(Modifier.height(6.dp))
+                val p by viewModel.progress.collectAsState()
+                Text("${formatTime(p.position)} / ${formatTime(p.duration)}", color = Color.Gray, fontSize = 14.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("OK 暂停/播放 · 左右快进快退 · 返回退出", color = Color.Gray, fontSize = 12.sp)
             }
         }
-
-        // 错误提示
-        if (uiState is PlayerUiState.Error) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = (uiState as PlayerUiState.Error).message,
-                    color = Color.White,
-                    fontSize = 20.sp,
-                )
-            }
-        }
-
-        // 视频信息浮层（控制条显示时）
-        val video = (uiState as? PlayerUiState.Ready)?.video
-        if (controlsVisible && video != null) {
-            VideoInfoOverlay(video)
-        }
-
-        // 顶部调试提示：默认给一个测试 ID，遥控器确认即可播放
-        if (uiState is PlayerUiState.Idle) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "MyTV · 按 OK 播放测试视频\n$TEST_ID",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                )
-            }
-        }
-    }
-
-    // 进入界面时抢占焦点，保证遥控器按键生效
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
     }
 }
 
-private const val TEST_ID = "7676450021063735414"
-
-@Composable
-private fun BoxScope.VideoInfoOverlay(video: com.mytv.data.VideoInfo) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .align(Alignment.BottomCenter)
-            .background(Color(0x99000000))
-            .padding(24.dp),
-    ) {
-        Text(
-            text = video.title,
-            color = Color.White,
-            fontSize = 24.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            video.cover?.let { url ->
-                AsyncImage(
-                    model = url,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .width(40.dp)
-                        .height(40.dp)
-                        .background(Color.Gray),
-                )
-                Spacer(Modifier.width(12.dp))
-            }
-            Text(text = video.author, color = Color(0xFFCCCCCC), fontSize = 16.sp)
-        }
-    }
+private fun formatTime(ms: Long): String {
+    if (ms <= 0) return "0:00"
+    val total = ms / 1000
+    return "${total / 60}:${(total % 60).toString().padStart(2, '0')}"
 }

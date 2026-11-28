@@ -74,7 +74,7 @@ fn state() -> Option<&'static Arc<AppState>> {
 
 fn jstr(env: &JNIEnv, s: &JString) -> String {
     env.get_string(s)
-        .map(|v| v.to_string_lossy().to_string())
+        .map(|v| v.to_str().map(|t| t.to_string()).unwrap_or_else(|_| v.to_string_lossy().to_string()))
         .unwrap_or_default()
 }
 
@@ -90,7 +90,7 @@ fn err_json(msg: &str) -> String {
 
 /// 初始化引擎。dataDir 为应用私有目录（context.filesDir.absolutePath）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_init(
+pub extern "system" fn Java_com_mytv_core_Libretv_nativeInit(
     mut env: JNIEnv,
     _class: JClass,
     data_dir: JString,
@@ -132,7 +132,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_init(
 /// method: 方法名；params: JSON 对象字符串。
 /// 返回: { "status": number, "body": string }，body 为原始响应文本（可能是 NDJSON）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_call(
+pub extern "system" fn Java_com_mytv_core_Libretv_nativeCall(
     mut env: JNIEnv,
     _class: JClass,
     method: JString,
@@ -145,19 +145,21 @@ pub extern "system" fn Java_com_mytv_core_Libretv_call(
         .map_err(|_| ())
         .unwrap_or_default();
 
-    // 抽出 path 参数（以下划线开头），其余作为 query 或 body
+    // 抽出内部标记（以下划线开头）
     let section = params.remove("_section").and_then(|v| v.as_str().map(str::to_string));
     let stream = params
         .remove("_stream")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+    // _body: 调用方已序列化好的完整 JSON body，直接透传
+    let raw_body = params.remove("_body").and_then(|v| v.as_str().map(str::to_string));
 
     let spec = match method_spec(&method, section.as_deref(), stream) {
         Some(s) => s,
         None => return ret_string(&mut env, &err_json(&format!("未知方法: {}", method))),
     };
 
-    let (uri, body) = match build_request(&spec, &params) {
+    let (uri, body) = match build_request(&spec, &params, raw_body.as_deref()) {
         Ok(v) => v,
         Err(e) => return ret_string(&mut env, &err_json(&e)),
     };
@@ -294,6 +296,7 @@ fn method_spec(name: &str, section: Option<&str>, stream: bool) -> Option<Method
 fn build_request(
     spec: &MethodSpec,
     params: &Map<String, Value>,
+    raw_body: Option<&str>,
 ) -> Result<(String, String), String> {
     let mut body = "{}".to_string();
     let uri = if spec.as_query {
@@ -304,11 +307,7 @@ fn build_request(
                 Value::Null => continue,
                 other => other.to_string(),
             };
-            pairs.push(format!(
-                "{}={}",
-                urlencoding(k),
-                urlencoding(&val)
-            ));
+            pairs.push(format!("{}={}", urlencoding(k), urlencoding(&val)));
         }
         if pairs.is_empty() {
             spec.path.clone()
@@ -317,7 +316,9 @@ fn build_request(
             format!("{}{}{}", spec.path, sep, pairs.join("&"))
         }
     } else {
-        body = serde_json::Value::Object(params.clone()).to_string();
+        body = raw_body
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| serde_json::Value::Object(params.clone()).to_string());
         spec.path.clone()
     };
     Ok((uri, body))
@@ -339,7 +340,7 @@ fn urlencoding(s: &str) -> String {
 /// 打开视频流。headersJson: { "user-agent": ..., "referer": ..., "range": ..., ... }
 /// 返回句柄（>0），失败返回 0。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_streamOpen(
+pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamOpen(
     mut env: JNIEnv,
     _class: JClass,
     url: JString,
@@ -359,7 +360,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_streamOpen(
         .header("user-agent", &st.cfg.user_agent);
     for (k, v) in &headers {
         if let Some(val) = v.as_str() {
-            opts = opts.header(leak_static(k), val);
+            opts = opts.header(k.as_str(), val);
         }
     }
     // 直播长连接：只等响应头，body 不限时
@@ -393,14 +394,9 @@ pub extern "system" fn Java_com_mytv_core_Libretv_streamOpen(
     }
 }
 
-// FetchOptions::header 需要 &'static str；JNI 场景下 header 名有限且稳定，这里做泄漏转换。
-fn leak_static(s: &str) -> &'static str {
-    Box::leak(s.to_string().into_boxed_str())
-}
-
 /// 从流中读取数据。返回 -1 表示已读完，0 表示暂时无数据（调用方稍后重试）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_streamRead(
+pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamRead(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -454,7 +450,7 @@ type jsize = jint;
 
 /// 关闭流，释放上游连接。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_streamClose(
+pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamClose(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -468,7 +464,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_streamClose(
 
 /// 关闭引擎（通常不需要调用，进程退出时自动释放）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_shutdown(_env: JNIEnv, _class: JClass) {
+pub extern "system" fn Java_com_mytv_core_Libretv_nativeShutdown(_env: JNIEnv, _class: JClass) {
     if let Some(streams) = STREAMS.get() {
         if let Ok(mut map) = streams.lock() {
             map.clear();

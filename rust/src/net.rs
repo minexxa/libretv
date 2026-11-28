@@ -58,9 +58,12 @@ impl FetchOptions {
         self.allow_private = allow;
         self
     }
-    pub fn header(mut self, name: &'static str, value: &str) -> Self {
-        if let Ok(v) = HeaderValue::from_str(value) {
-            self.headers.insert(name, v);
+    pub fn header<N: AsRef<str>>(mut self, name: N, value: &str) -> Self {
+        if let (Ok(k), Ok(v)) = (
+            axum::http::HeaderName::from_bytes(name.as_ref().as_bytes()),
+            HeaderValue::from_str(value),
+        ) {
+            self.headers.insert(k, v);
         }
         self
     }

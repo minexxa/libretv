@@ -1,60 +1,193 @@
 package com.mytv
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.mytv.player.MyViewModel
-import com.mytv.player.StreamViewModel
-import com.mytv.ui.HomeScreen
-import com.mytv.ui.MyScreen
-import com.mytv.ui.StreamScreen
+import com.mytv.core.Libretv
+import com.mytv.data.model.*
+import com.mytv.data.repo.Repository
+import com.mytv.player.PlayerViewModel
+import com.mytv.ui.PlayerScreen
+import com.mytv.ui.screen.*
 import com.mytv.ui.theme.MyTVTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private enum class Page { STREAM, HOME, MY }
+    private enum class Page { HOME, SEARCH, DETAIL, LIVE, SOURCES, HISTORY, PLAYER }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // 初始化 Rust 引擎（JNI 直调，无 HTTP）
+        val ok = Libretv.init(filesDir.absolutePath)
+        Log.i("LibreTV", "引擎初始化: $ok")
+
         setContent {
             MyTVTheme {
-                val streamViewModel: StreamViewModel = viewModel()
-                val myViewModel: MyViewModel = viewModel()
-                var page by remember { mutableStateOf(Page.STREAM) }
-
-                // 返回键：我的页 -> 主页；主页 -> 退出；沉浸流交给 StreamScreen 回调切主页
-                BackHandler(enabled = page == Page.MY) { page = Page.HOME }
-                BackHandler(enabled = page == Page.HOME) { finish() }
-
-                when (page) {
-                    Page.STREAM -> StreamScreen(
-                        viewModel = streamViewModel,
-                        onOpenMy = { page = Page.MY },
-                        onBack = { page = Page.HOME },
-                    )
-                    Page.HOME -> HomeScreen(
-                        streamViewModel = streamViewModel,
-                        onResumeFeed = { page = Page.STREAM },
-                        onOpenMy = { page = Page.MY },
-                        onExit = { finish() },
-                    )
-                    Page.MY -> MyScreen(
-                        viewModel = myViewModel,
-                        onPlay = { id ->
-                            streamViewModel.playById(id) { ok ->
-                                if (ok) page = Page.STREAM
-                            }
-                        },
-                        onBack = { page = Page.HOME },
-                    )
-                }
+                AppRoot(engineReady = ok)
             }
+        }
+    }
+
+    @Composable
+    private fun AppRoot(engineReady: Boolean) {
+        val player: PlayerViewModel = viewModel()
+        val scope = rememberCoroutineScope()
+        var page by remember { mutableStateOf(Page.HOME) }
+        var prevPage by remember { mutableStateOf(Page.HOME) }
+        var sources by remember { mutableStateOf<List<SourceConfig>>(emptyList()) }
+        var liveSources by remember { mutableStateOf<List<SourceConfig>>(emptyList()) }
+        var recommendSource by remember { mutableStateOf("douban") }
+        var searchQuery by remember { mutableStateOf("") }
+        var detailItem by remember { mutableStateOf<Pair<String, SourceConfig>?>(null) }
+
+        // 启动加载配置（默认源 / 直播源 / 偏好）
+        LaunchedEffect(engineReady) {
+            if (!engineReady) return@LaunchedEffect
+            try {
+                val st = Repository.status()
+                sources = st.defaultSources
+                liveSources = st.defaultLiveSources
+                st.defaultRecommendSource?.let { recommendSource = it }
+            } catch (e: Exception) {
+                Log.e("LibreTV", "加载配置失败", e)
+            }
+        }
+
+        fun navigateTo(target: Page) {
+            if (target != Page.PLAYER) prevPage = target
+            page = target
+        }
+
+        fun playStream(url: String, title: String, referer: String? = null, isLive: Boolean = false) {
+            prevPage = page
+            player.play(url, title, referer, isLive)
+            page = Page.PLAYER
+        }
+
+        fun recordHistory(
+            item: HistoryItem,
+        ) {
+            scope.launch { Repository.saveHistory(item) }
+        }
+
+        BackHandler(enabled = page != Page.HOME) {
+            page = when (page) {
+                Page.PLAYER -> prevPage
+                else -> Page.HOME
+            }
+        }
+        BackHandler(enabled = page == Page.HOME) { finish() }
+
+        if (!engineReady) {
+            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Text("引擎初始化失败，请检查 so 是否正确打包", color = Color.Red, fontSize = 18.sp)
+            }
+            return
+        }
+
+        when (page) {
+            Page.HOME -> HomeScreen(
+                recommendSource = recommendSource,
+                onOpenItem = { rec ->
+                    // 推荐条目 → 搜索其标题拿 vodId，再用第一个源取详情
+                    searchQuery = rec.title
+                    navigateTo(Page.SEARCH)
+                },
+                onNavigate = { idx ->
+                    navigateTo(
+                        when (idx) {
+                            1 -> Page.SEARCH
+                            2 -> Page.LIVE
+                            3 -> Page.SOURCES
+                            4 -> Page.HISTORY
+                            else -> Page.HOME
+                        },
+                    )
+                },
+            )
+
+            Page.SEARCH -> SearchScreen(
+                sources = sources,
+                initialQuery = searchQuery,
+                onOpenItem = { item ->
+                    val src = sources.firstOrNull { it.key == item.sourceKey } ?: sources.firstOrNull()
+                    if (src != null) {
+                        detailItem = item.vodId to src
+                        navigateTo(Page.DETAIL)
+                    }
+                },
+                onBack = { page = Page.HOME },
+            )
+
+            Page.DETAIL -> detailItem?.let { (id, src) ->
+                DetailScreen(
+                    vodId = id,
+                    source = src,
+                    allSources = sources,
+                    onPlay = { url, title, episodeIndex, detail, _ ->
+                        playStream(url, title, isLive = false)
+                        recordHistory(
+                            HistoryItem(
+                                key = "${src.key}:$id",
+                                title = detail.title,
+                                sourceKey = src.key,
+                                cover = detail.cover,
+                                vodId = id,
+                                episodeUrl = url,
+                                episodeIndex = episodeIndex,
+                                episodeName = "第${episodeIndex + 1}集",
+                                updatedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                    },
+                    onBack = { page = Page.SEARCH },
+                )
+            } ?: run { page = Page.HOME }
+
+            Page.LIVE -> LiveScreen(
+                liveSources = liveSources,
+                onPlay = { ch -> playStream(ch.url, ch.name, isLive = true) },
+                onBack = { page = Page.HOME },
+            )
+
+            Page.SOURCES -> SourceScreen(
+                sources = sources,
+                liveSources = liveSources,
+                onSourcesChanged = { v, l -> sources = v; liveSources = l },
+                onBack = { page = Page.HOME },
+            )
+
+            Page.HISTORY -> HistoryScreen(
+                onPlay = { h ->
+                    if (!h.episodeUrl.isNullOrBlank()) {
+                        playStream(h.episodeUrl, h.title, isLive = false)
+                    } else {
+                        detailItem = (h.vodId ?: "") to (sources.firstOrNull { it.key == h.sourceKey } ?: sources.firstOrNull()!!)
+                        navigateTo(Page.DETAIL)
+                    }
+                },
+                onBack = { page = Page.HOME },
+            )
+
+            Page.PLAYER -> PlayerScreen(viewModel = player, onBack = { page = prevPage })
         }
     }
 }
