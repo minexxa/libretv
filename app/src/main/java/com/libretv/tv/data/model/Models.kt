@@ -1,4 +1,4 @@
-package com.mytv.data.model
+package com.libretv.tv.data.model
 
 import org.json.JSONObject
 

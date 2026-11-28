@@ -1,5 +1,5 @@
 # ===== JNI：保留 native 方法名与所在的 object（否则 R8 改名导致 UnsatisfiedLinkError）=====
--keep class com.mytv.core.Libretv { *; }
+-keep class com.libretv.tv.core.Libretv { *; }
 -keepclasseswithmembernames class * {
     native <methods>;
 }

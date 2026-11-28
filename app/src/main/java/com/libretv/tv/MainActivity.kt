@@ -1,4 +1,4 @@
-package com.mytv
+package com.libretv.tv
 
 import android.os.Bundle
 import android.util.Log
@@ -19,13 +19,13 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.mytv.core.Libretv
-import com.mytv.data.model.*
-import com.mytv.data.repo.Repository
-import com.mytv.player.PlayerViewModel
-import com.mytv.ui.PlayerScreen
-import com.mytv.ui.screen.*
-import com.mytv.ui.theme.MyTVTheme
+import com.libretv.tv.core.Libretv
+import com.libretv.tv.data.model.*
+import com.libretv.tv.data.repo.Repository
+import com.libretv.tv.player.PlayerViewModel
+import com.libretv.tv.ui.PlayerScreen
+import com.libretv.tv.ui.screen.*
+import com.libretv.tv.ui.theme.MyTVTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {

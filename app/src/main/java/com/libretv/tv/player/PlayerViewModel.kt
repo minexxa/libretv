@@ -1,4 +1,4 @@
-package com.mytv.player
+package com.libretv.tv.player
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -9,8 +9,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import com.mytv.core.Libretv
-import com.mytv.data.repo.Repository
+import com.libretv.tv.core.Libretv
+import com.libretv.tv.data.repo.Repository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

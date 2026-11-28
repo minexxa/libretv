@@ -1,4 +1,4 @@
-package com.mytv.ui.theme
+package com.libretv.tv.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

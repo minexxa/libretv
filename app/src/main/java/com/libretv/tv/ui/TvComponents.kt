@@ -1,4 +1,4 @@
-package com.mytv.ui
+package com.libretv.tv.ui
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Text

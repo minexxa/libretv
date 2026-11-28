@@ -90,7 +90,7 @@ fn err_json(msg: &str) -> String {
 
 /// 初始化引擎。dataDir 为应用私有目录（context.filesDir.absolutePath）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_nativeInit(
+pub extern "system" fn Java_com_libretv_tv_core_Libretv_nativeInit(
     mut env: JNIEnv,
     _class: JClass,
     data_dir: JString,
@@ -132,7 +132,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeInit(
 /// method: 方法名；params: JSON 对象字符串。
 /// 返回: { "status": number, "body": string }，body 为原始响应文本（可能是 NDJSON）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_nativeCall(
+pub extern "system" fn Java_com_libretv_tv_core_Libretv_nativeCall(
     mut env: JNIEnv,
     _class: JClass,
     method: JString,
@@ -340,7 +340,7 @@ fn urlencoding(s: &str) -> String {
 /// 打开视频流。headersJson: { "user-agent": ..., "referer": ..., "range": ..., ... }
 /// 返回句柄（>0），失败返回 0。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamOpen(
+pub extern "system" fn Java_com_libretv_tv_core_Libretv_nativeStreamOpen(
     mut env: JNIEnv,
     _class: JClass,
     url: JString,
@@ -396,7 +396,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamOpen(
 
 /// 从流中读取数据。返回 -1 表示已读完，0 表示暂时无数据（调用方稍后重试）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamRead(
+pub extern "system" fn Java_com_libretv_tv_core_Libretv_nativeStreamRead(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -450,7 +450,7 @@ type jsize = jint;
 
 /// 关闭流，释放上游连接。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamClose(
+pub extern "system" fn Java_com_libretv_tv_core_Libretv_nativeStreamClose(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -464,7 +464,7 @@ pub extern "system" fn Java_com_mytv_core_Libretv_nativeStreamClose(
 
 /// 关闭引擎（通常不需要调用，进程退出时自动释放）。
 #[no_mangle]
-pub extern "system" fn Java_com_mytv_core_Libretv_nativeShutdown(_env: JNIEnv, _class: JClass) {
+pub extern "system" fn Java_com_libretv_tv_core_Libretv_nativeShutdown(_env: JNIEnv, _class: JClass) {
     if let Some(streams) = STREAMS.get() {
         if let Ok(mut map) = streams.lock() {
             map.clear();

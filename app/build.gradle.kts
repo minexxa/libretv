@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mytv"
+    namespace = "com.libretv.tv"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mytv"
+        applicationId = "com.libretv.tv"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

@@ -4,33 +4,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 环绕运动弧线 -->
+    <!-- 电视天线 -->
     <path
-        android:pathData="M28,40 A34,34 0 0,1 78,34"
+        android:pathData="M32,34 L24,20 M76,34 L84,20"
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.55"
-        android:strokeWidth="4"
+        android:strokeColor="#00E5D4"
+        android:strokeWidth="5"
         android:strokeLineCap="round" />
+    <!-- 电视边框 -->
     <path
-        android:pathData="M80,70 A34,34 0 0,1 30,76"
+        android:pathData="M24,40 h60 a6,6 0 0 1 6,6 v34 a6,6 0 0 1 -6,6 h-60 a6,6 0 0 1 -6,-6 v-34 a6,6 0 0 1 6,-6 z"
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.45"
-        android:strokeWidth="4"
-        android:strokeLineCap="round" />
+        android:strokeColor="#00E5D4"
+        android:strokeWidth="5" />
     <!-- 播放三角 -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M44,38 L74,54 L44,70 Z" />
-    <!-- 三平台小色点：抖音红 / 小红书红 / 快手橙 -->
-    <path
-        android:fillColor="#FE2C55"
-        android:pathData="M34.5,54 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
-    <path
-        android:fillColor="#FF2442"
-        android:pathData="M16.8,54 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
-    <path
-        android:fillColor="#FF7A00"
-        android:pathData="M84.8,54 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+        android:fillColor="#00E5D4"
+        android:pathData="M44,52 L44,74 L66,63 Z" />
 </vector>

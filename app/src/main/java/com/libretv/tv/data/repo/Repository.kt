@@ -1,7 +1,7 @@
-package com.mytv.data.repo
+package com.libretv.tv.data.repo
 
-import com.mytv.core.Libretv
-import com.mytv.data.model.*
+import com.libretv.tv.core.Libretv
+import com.libretv.tv.data.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray

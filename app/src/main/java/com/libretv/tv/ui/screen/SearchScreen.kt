@@ -1,4 +1,4 @@
-package com.mytv.ui.screen
+package com.libretv.tv.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,10 +23,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.mytv.core.Libretv
-import com.mytv.data.model.SourceConfig
-import com.mytv.data.model.VideoItem
-import com.mytv.data.repo.Repository
+import com.libretv.tv.core.Libretv
+import com.libretv.tv.data.model.SourceConfig
+import com.libretv.tv.data.model.VideoItem
+import com.libretv.tv.data.repo.Repository
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 

@@ -1,4 +1,4 @@
-package com.mytv.ui.screen
+package com.libretv.tv.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,9 +20,9 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mytv.data.model.LiveChannel
-import com.mytv.data.model.SourceConfig
-import com.mytv.data.repo.Repository
+import com.libretv.tv.data.model.LiveChannel
+import com.libretv.tv.data.model.SourceConfig
+import com.libretv.tv.data.repo.Repository
 import kotlinx.coroutines.launch
 
 /**
@@ -41,7 +41,7 @@ fun LiveScreen(
     var selectedGroup by remember { mutableStateOf("") }
     var selectedIndex by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
-    var epg by remember { mutableStateOf<List<com.mytv.data.model.EpgProgram>>(emptyList()) }
+    var epg by remember { mutableStateOf<List<com.libretv.tv.data.model.EpgProgram>>(emptyList()) }
     var focusPane by remember { mutableIntStateOf(0) } // 0=频道 1=EPG
 
     val filtered = remember(channels, selectedGroup) {

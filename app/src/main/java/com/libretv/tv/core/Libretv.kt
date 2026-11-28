@@ -1,4 +1,4 @@
-package com.mytv.core
+package com.libretv.tv.core
 
 import android.util.Log
 import org.json.JSONArray

@@ -1,4 +1,4 @@
-package com.mytv.ui
+package com.libretv.tv.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.PlayerView
-import com.mytv.player.PlaybackState
-import com.mytv.player.PlayerViewModel
+import com.libretv.tv.player.PlaybackState
+import com.libretv.tv.player.PlayerViewModel
 import kotlinx.coroutines.delay
 
 /** 播放器界面：OK 暂停/切换控制条，左右快进快退，返回退出。 */
